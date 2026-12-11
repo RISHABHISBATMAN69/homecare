@@ -1,0 +1,1216 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Home Care Log</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800;900&family=Hind:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one narrow ledger column. Summary of what is due first, entry buttons next, then the log and the weekly summary as two tabs. Flat surfaces, thin rules, 4px corners, no shadows or gradients. */
+:root {
+  --bg: #f3f4f2;
+  --surface: #ffffff;
+  --line: #d9ddd8;
+  --line-strong: #b4bcb5;
+  --fg: #1c2220;
+  --muted: #5a655f;
+  --accent: #1f4e8c;
+  --accent-ink: #ffffff;
+  --accent-soft: #e6edf7;
+  --good: #2a6e45;
+  --good-soft: #e3f1e8;
+  --warn: #8a5300;
+  --warn-soft: #fbefd6;
+  --crit: #a8231b;
+  --crit-soft: #fbe5e2;
+  --font-ui: "Hind", system-ui, -apple-system, "Segoe UI", "Noto Sans Devanagari", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --radius: 4px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: light;
+    --bg: #111513;
+    --surface: #191e1b;
+    --line: #2b332f;
+    --line-strong: #454f49;
+    --fg: #e7ebe8;
+    --muted: #a0aba4;
+    --accent: #8db4ec;
+    --accent-ink: #0c1828;
+    --accent-soft: #1c2a3f;
+    --good: #7fd1a0;
+    --good-soft: #18281f;
+    --warn: #e8b45a;
+    --warn-soft: #2c2412;
+    --crit: #f29b93;
+    --crit-soft: #33191a;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #111513;
+  --surface: #191e1b;
+  --line: #2b332f;
+  --line-strong: #454f49;
+  --fg: #e7ebe8;
+  --muted: #a0aba4;
+  --accent: #8db4ec;
+  --accent-ink: #0c1828;
+  --accent-soft: #1c2a3f;
+  --good: #7fd1a0;
+  --good-soft: #18281f;
+  --warn: #e8b45a;
+  --warn-soft: #2c2412;
+  --crit: #f29b93;
+  --crit-soft: #33191a;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font: 400 16px/1.5 var(--font-ui);
+  padding-block: 20px 56px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.wrap { max-width: 680px; margin: 0 auto; display: flex; flex-direction: column; gap: 28px; }
+h1, h2, h3, p { margin: 0; }
+h1 { font-size: 26px; font-weight: 600; line-height: 1.2; letter-spacing: -0.01em; text-wrap: balance; }
+h2 { font-size: 13px; font-weight: 600; letter-spacing: 0.07em; text-transform: uppercase; color: var(--muted); margin-bottom: 10px; }
+.num, .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.hi { font-size: 13px; color: var(--muted); }
+button { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* header */
+.top { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 16px; }
+.top .sub { color: var(--muted); }
+.top .sub strong { color: var(--fg); font-weight: 600; }
+.clock { font-size: 14px; color: var(--muted); }
+.link { background: none; border: 0; padding: 0; min-height: 32px; font-size: 14px; color: var(--accent); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.link.armed { color: var(--crit); font-weight: 600; }
+
+/* notices */
+.notices { display: flex; flex-direction: column; gap: 8px; }
+.notices:empty { display: none; }
+.notice { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; padding: 10px 14px; border: 1px solid var(--line-strong); border-radius: var(--radius); background: var(--surface); font-size: 14px; }
+.notice.crit { border-color: var(--crit); color: var(--crit); }
+
+/* surfaces */
+.box { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+
+/* right now */
+.status .row { display: grid; grid-template-columns: 7.5rem minmax(0, 1fr) auto; gap: 2px 14px; align-items: baseline; padding: 14px; border-top: 1px solid var(--line); }
+.status .row:first-child { border-top: 0; }
+.status .k { display: flex; flex-direction: column; }
+.status .k b { font-weight: 600; }
+.status .v { min-width: 0; overflow-wrap: anywhere; }
+.status .s { font-size: 14px; color: var(--muted); white-space: nowrap; }
+.status .due { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-top: 6px; font-size: 14px; color: var(--muted); }
+.status .extra { margin-top: 4px; font-size: 14px; color: var(--muted); }
+.none { color: var(--muted); }
+.pill { display: inline-block; font-size: 13px; font-weight: 600; line-height: 1; padding: 5px 8px; border-radius: 3px; white-space: nowrap; }
+.pill.good { background: var(--good-soft); color: var(--good); }
+.pill.warn { background: var(--warn-soft); color: var(--warn); }
+.pill.crit { background: var(--crit-soft); color: var(--crit); }
+.pill.plain { background: var(--accent-soft); color: var(--accent); }
+
+/* add entry */
+.types { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.type-btn { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; min-height: 58px; padding: 8px 14px; background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--radius); cursor: pointer; text-align: left; transition: background-color 0.1s; }
+.type-btn b { font-weight: 600; line-height: 1.25; }
+.type-btn:hover { background: var(--accent-soft); }
+.type-btn[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); }
+.type-btn[aria-pressed="true"] b { color: var(--accent); }
+.form { margin-top: 12px; padding: 16px; display: flex; flex-direction: column; gap: 16px; }
+.form-head { display: flex; align-items: baseline; gap: 10px; }
+.form-head h3 { font-size: 18px; font-weight: 600; }
+.fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); gap: 16px; }
+.field { min-width: 0; }
+.field.full { grid-column: 1 / -1; }
+.field > label, legend { display: block; font-size: 14px; font-weight: 600; margin-bottom: 6px; padding: 0; }
+.opt { font-weight: 400; color: var(--muted); }
+fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+input[type="text"], input[type="number"], input[type="datetime-local"], textarea, select {
+  width: 100%; min-height: 44px; padding: 8px 10px; font: inherit; color: var(--fg);
+  background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--radius);
+}
+input[type="number"] { font-family: var(--font-mono); }
+textarea { min-height: 92px; resize: vertical; }
+.with-unit { display: flex; align-items: center; gap: 8px; }
+.unit { color: var(--muted); font-size: 14px; white-space: nowrap; }
+.choices { display: flex; flex-wrap: wrap; gap: 8px; }
+.choice { position: relative; }
+.choice input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+.choice span { display: block; min-height: 44px; padding: 9px 14px; border: 1px solid var(--line-strong); border-radius: var(--radius); background: var(--surface); }
+.choice input:checked + span { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
+.choice input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+.actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.btn { min-height: 44px; padding: 0 18px; background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--radius); cursor: pointer; }
+.btn:hover { background: var(--accent-soft); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
+.btn.primary:hover { background: var(--accent); opacity: 0.92; }
+.btn:disabled { opacity: 0.55; cursor: default; }
+.err { color: var(--crit); font-size: 14px; font-weight: 500; min-height: 0; }
+.err:empty { display: none; }
+.live { margin-top: 10px; font-size: 14px; color: var(--good); font-weight: 500; }
+.live:empty { display: none; }
+
+/* tabs */
+.tabs { display: flex; gap: 0; border-bottom: 1px solid var(--line-strong); margin-bottom: 16px; }
+.tab { min-height: 44px; padding: 0 16px; background: none; border: 0; border-bottom: 3px solid transparent; margin-bottom: -1px; color: var(--muted); font-weight: 600; cursor: pointer; }
+.tab[aria-selected="true"] { color: var(--fg); border-bottom-color: var(--accent); }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.chip { min-height: 36px; padding: 0 12px; font-size: 14px; background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--radius); cursor: pointer; }
+.chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
+
+/* log */
+.day { padding: 8px 14px; background: var(--bg); border-top: 1px solid var(--line); font-size: 13px; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted); }
+.dayblock:first-child .day { border-top: 0; border-radius: var(--radius) var(--radius) 0 0; }
+.entries { list-style: none; margin: 0; padding: 0; }
+.entry { display: grid; grid-template-columns: 4.6rem minmax(0, 1fr) auto; gap: 0 12px; align-items: start; padding: 12px 14px; border-top: 1px solid var(--line); }
+.entry .et { font-family: var(--font-mono); font-size: 14px; padding-top: 2px; }
+.entry .eb { min-width: 0; overflow-wrap: anywhere; }
+.entry .el strong { font-weight: 600; }
+.entry .flags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.entry .em { margin-top: 2px; font-size: 14px; color: var(--muted); }
+.tag { display: inline-block; font-size: 12px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; padding: 2px 6px; border: 1px solid var(--line-strong); border-radius: 3px; }
+.empty { padding: 28px 16px; color: var(--muted); }
+.more { display: block; width: 100%; margin-top: 12px; }
+
+/* weekly */
+.flaglist { list-style: none; margin: 0 0 16px; padding: 0; }
+.flaglist li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 12px; align-items: baseline; padding: 10px 14px; border-top: 1px solid var(--line); }
+.flaglist li:first-child { border-top: 0; }
+.flaglist .when { font-size: 14px; color: var(--muted); white-space: nowrap; }
+.box-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-bottom: 10px; }
+.box-head h2 { margin: 0; }
+.scroll { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; min-width: 600px; font-size: 14px; }
+th, td { text-align: left; padding: 10px 12px; border-top: 1px solid var(--line); white-space: nowrap; }
+thead th { border-top: 0; font-size: 12.5px; font-weight: 600; color: var(--muted); }
+td.n { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+tr.quiet td { color: var(--muted); }
+.mark { display: inline-block; padding: 1px 6px; border-radius: 3px; font-weight: 600; }
+.mark.warn { background: var(--warn-soft); color: var(--warn); }
+.mark.crit { background: var(--crit-soft); color: var(--crit); }
+.copymsg { font-size: 14px; color: var(--good); }
+.copybox { margin-top: 10px; font-family: var(--font-mono); font-size: 13px; min-height: 160px; }
+
+/* settings + footer */
+.settings summary { cursor: pointer; padding: 12px 14px; font-weight: 600; min-height: 44px; }
+.settings form { padding: 4px 14px 16px; display: flex; flex-direction: column; gap: 16px; }
+.foot { font-size: 13px; color: var(--muted); display: flex; flex-direction: column; gap: 6px; }
+
+@media (max-width: 520px) {
+  .types { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .status .row { grid-template-columns: minmax(0, 1fr) auto; }
+  .status .k { grid-row: 1; grid-column: 1; flex-direction: row; align-items: baseline; gap: 8px; }
+  .status .s { grid-row: 1; grid-column: 2; }
+  .status .v { grid-row: 2; grid-column: 1 / -1; margin-top: 4px; }
+  .entry { grid-template-columns: 4rem minmax(0, 1fr) auto; gap: 0 10px; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+<style>
+:root {
+  color-scheme: light;
+  --bg: #ffffff;
+  --surface: #ffffff;
+  --line: #e5e2e2;
+  --line-strong: #c8c2c3;
+  --fg: #191718;
+  --muted: #6f686a;
+  --accent: #c41230;
+  --accent-ink: #ffffff;
+  --accent-soft: #f8e8eb;
+  --good: #356147;
+  --good-soft: #e4ebe4;
+  --warn: #795a24;
+  --warn-soft: #eee8d9;
+  --crit: #9c332c;
+  --crit-soft: #f1e3df;
+  --font-ui: "Archivo", "Hind", system-ui, -apple-system, sans-serif;
+  --radius: 0;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: light;
+    --bg: #ffffff;
+    --surface: #ffffff;
+    --line: #e5e2e2;
+    --line-strong: #c8c2c3;
+    --fg: #191718;
+    --muted: #6f686a;
+    --accent: #c41230;
+    --accent-ink: #ffffff;
+    --accent-soft: #f8e8eb;
+    --good: #356147;
+    --good-soft: #e4ebe4;
+    --warn: #795a24;
+    --warn-soft: #eee8d9;
+    --crit: #9c332c;
+    --crit-soft: #f1e3df;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: light;
+  --bg: #ffffff;
+  --surface: #ffffff;
+  --line: #e5e2e2;
+  --line-strong: #c8c2c3;
+  --fg: #191718;
+  --muted: #6f686a;
+  --accent: #c41230;
+  --accent-ink: #ffffff;
+  --accent-soft: #f8e8eb;
+  --good: #356147;
+  --good-soft: #e4ebe4;
+  --warn: #795a24;
+  --warn-soft: #eee8d9;
+  --crit: #9c332c;
+  --crit-soft: #f1e3df;
+}
+body {
+  font-family: var(--font-ui);
+  padding-top: max(24px, env(safe-area-inset-top, 0px));
+  padding-bottom: max(56px, env(safe-area-inset-bottom, 0px));
+}
+.wrap {
+  max-width: 1360px;
+  display: grid;
+  grid-template-columns: minmax(0, 1.08fr) minmax(340px, .92fr);
+  gap: 28px clamp(24px, 4vw, 56px);
+}
+h1, h2, h3, p { margin: 0; }
+h1 {
+  position: relative;
+  isolation: isolate;
+  font-size: clamp(3.5rem, 8.8vw, 8.25rem);
+  font-weight: 900;
+  line-height: .84;
+  letter-spacing: -.085em;
+  text-transform: uppercase;
+  text-wrap: balance;
+  text-shadow: 3px 3px 0 var(--bg), 5px 5px 0 var(--line-strong);
+}
+h2 {
+  margin-bottom: 14px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: .14em;
+}
+.top, .notices, section[aria-label="Log and summary"], .settings, .foot { grid-column: 1 / -1; }
+.top {
+  position: relative;
+  min-height: 180px;
+  align-items: end;
+  padding: 0 0 26px;
+  border-bottom: 2px solid var(--accent);
+}
+.top > div { position: relative; }
+.top > div::before {
+  content: "HOME / CARE   —   DAILY RECORD";
+  display: block;
+  margin-bottom: 18px;
+  color: var(--muted);
+  font: 500 11px/1.4 var(--font-mono);
+  letter-spacing: .08em;
+}
+.top .sub { margin-top: 15px; color: var(--muted); font-size: 16px; }
+.top .sub strong { color: var(--fg); font-weight: 700; }
+.top::after {
+  content: "CARE / 01";
+  align-self: start;
+  margin-top: 10px;
+  padding: 8px 0 8px 14px;
+  border-left: 1px solid var(--line-strong);
+  color: var(--muted);
+  font: 500 11px/1.4 var(--font-mono);
+  letter-spacing: .07em;
+}
+.clock { color: var(--fg); font: 500 12px/1.5 var(--font-mono); }
+.link { color: var(--accent); }
+.notice { background: var(--surface); border-radius: 0; }
+.box { border-radius: 0; }
+.status {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  overflow: hidden;
+  background: var(--surface);
+  border-color: var(--line-strong);
+  color: var(--fg);
+}
+.status .row {
+  grid-template-columns: 6.25rem minmax(0, 1fr) auto;
+  gap: 4px 12px;
+  padding: 15px 18px;
+  border-color: var(--line);
+}
+.status .row:nth-child(2) { border-top: 0; }
+.status .row:nth-child(odd) { border-right: 1px solid var(--line); }
+.status .k b { font-size: 15px; font-weight: 700; }
+.status .k .hi, .status .s { color: var(--muted); }
+.status .v { font-size: 15px; }
+.status .none { color: var(--muted); }
+.pill { border-radius: 0; font-family: var(--font-mono); font-size: 11px; letter-spacing: .02em; }
+.types {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0;
+  border-top: 1px solid var(--line-strong);
+  border-left: 1px solid var(--line-strong);
+  counter-reset: entry-type;
+}
+.type-btn {
+  position: relative;
+  min-height: 112px;
+  justify-content: space-between;
+  padding: 12px 14px 14px;
+  border-radius: 0;
+  border: 0;
+  border-right: 1px solid var(--line-strong);
+  border-bottom: 1px solid var(--line-strong);
+  background: var(--surface);
+  counter-increment: entry-type;
+}
+.type-btn::before {
+  content: "0" counter(entry-type);
+  color: var(--muted);
+  font: 500 10px/1 var(--font-mono);
+}
+.type-btn b { font-size: 20px; font-weight: 700; letter-spacing: -.04em; }
+.type-btn .hi { color: var(--muted); }
+.type-btn { transition: background-color .16s ease, color .16s ease; }
+.type-btn:hover { background: var(--accent-soft); }
+.type-btn[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+.type-btn[aria-pressed="true"]::before,
+.type-btn[aria-pressed="true"] .hi { color: inherit; opacity: .7; }
+.type-btn[aria-pressed="true"] b { color: inherit; }
+.form { padding: 20px; border-radius: 0; }
+.form-head { align-items: baseline; }
+.form-head h3 { font-size: 24px; font-weight: 800; letter-spacing: -.04em; }
+input[type="text"], input[type="number"], input[type="datetime-local"], textarea, select {
+  border-radius: 0;
+  background: var(--surface);
+}
+.choice span { border-radius: 0; }
+.choice input:checked + span { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.btn, .chip { border-radius: 0; }
+.btn.primary, .chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.btn:hover, .chip:hover { background: var(--accent-soft); }
+.btn.primary:hover { background: #a50f28; border-color: #a50f28; color: var(--accent-ink); }
+.tabs { border-color: var(--fg); }
+.tab {
+  padding-inline: 0;
+  margin-right: 28px;
+  border-bottom-width: 2px;
+  font-size: 12px;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}
+.tab[aria-selected="true"] { border-bottom-color: var(--accent); color: var(--accent); }
+.day { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); border-radius: 0; }
+.entry { padding: 16px 18px; }
+.entry .et { color: var(--muted); font-size: 12px; }
+.tag, .mark { border-radius: 0; }
+.flaglist, .scroll, #logBox { border-radius: 0; }
+.box-head { margin: 22px 0 12px; }
+table { font-size: 13px; }
+th, td { padding: 12px 14px; }
+thead th { background: var(--accent); color: var(--accent-ink); }
+.settings summary { padding: 15px 18px; }
+.settings form { padding-inline: 18px; }
+.foot {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px 32px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line-strong);
+}
+.foot p { max-width: 70ch; }
+@media (max-width: 760px) {
+  .wrap { grid-template-columns: minmax(0, 1fr); gap: 36px; }
+  .top, .notices, section[aria-label="Log and summary"], .settings, .foot { grid-column: 1; }
+  .status { grid-template-columns: minmax(0, 1fr); }
+  .status .row:nth-child(2) { border-top: 1px solid var(--line); }
+  .status .row:nth-child(odd) { border-right: 0; }
+  .top { min-height: 180px; }
+  h1 { font-size: clamp(3.2rem, 12vw, 6rem); }
+}
+@media (max-width: 520px) {
+  body { padding-top: max(18px, env(safe-area-inset-top, 0px)); }
+  .wrap { gap: 30px; }
+  .top { min-height: 156px; }
+  h1 { font-size: clamp(2.9rem, 13vw, 4.2rem); }
+  .top::after { font-size: 9px; }
+  .status .row { grid-template-columns: minmax(0, 1fr) auto; padding: 14px; }
+  .types { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .type-btn { min-height: 100px; }
+  .entry { grid-template-columns: 3.7rem minmax(0, 1fr) auto; gap: 0 8px; padding: 13px 10px; }
+  .flaglist li { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+  .foot { grid-template-columns: minmax(0, 1fr); }
+}
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1>Home Care Log</h1>
+      <p class="sub" id="patientLine">Patient name not set</p>
+    </div>
+    <p class="clock" id="clock"></p>
+  </header>
+
+  <div class="notices" id="notices"></div>
+
+  <section aria-labelledby="hNow">
+    <h2 id="hNow">Right now</h2>
+    <div class="box status">
+      <div class="row">
+        <div class="k"><b>Turning</b><span class="hi" data-language-key="rightTurn" lang="hi">करवट बदलना</span></div>
+        <div class="v" id="vTurn"></div>
+        <div class="s" id="sTurn"></div>
+      </div>
+      <div class="row">
+        <div class="k"><b>Feeding</b><span class="hi" data-language-key="rightFeed" lang="hi">आहार</span></div>
+        <div class="v" id="vFeed"></div>
+        <div class="s" id="sFeed"></div>
+      </div>
+      <div class="row">
+        <div class="k"><b>Medicine</b><span class="hi" data-language-key="rightMed" lang="hi">दवाई</span></div>
+        <div class="v" id="vMed"></div>
+        <div class="s" id="sMed"></div>
+      </div>
+      <div class="row">
+        <div class="k"><b>Vitals</b><span class="hi" data-language-key="rightVitals" lang="hi">जाँच</span></div>
+        <div class="v" id="vVitals"></div>
+        <div class="s" id="sVitals"></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="addSection" aria-labelledby="hAdd">
+    <h2 id="hAdd">Add entry</h2>
+    <div class="types" role="group" aria-label="Entry type">
+      <button type="button" class="type-btn" data-type="turn" aria-pressed="false" aria-controls="entryForm"><b>Turned</b><span class="hi" data-language-key="turn" lang="hi">करवट बदली</span></button>
+      <button type="button" class="type-btn" data-type="vitals" aria-pressed="false" aria-controls="entryForm"><b>Vitals</b><span class="hi" data-language-key="vitals" lang="hi">जाँच</span></button>
+      <button type="button" class="type-btn" data-type="feed" aria-pressed="false" aria-controls="entryForm"><b>Fed</b><span class="hi" data-language-key="feed" lang="hi">आहार दिया</span></button>
+      <button type="button" class="type-btn" data-type="med" aria-pressed="false" aria-controls="entryForm"><b>Medicine</b><span class="hi" data-language-key="med" lang="hi">दवाई दी</span></button>
+      <button type="button" class="type-btn" data-type="care" aria-pressed="false" aria-controls="entryForm"><b>Care</b><span class="hi" data-language-key="care" lang="hi">देखभाल</span></button>
+      <button type="button" class="type-btn" data-type="note" aria-pressed="false" aria-controls="entryForm"><b>Note</b><span class="hi" data-language-key="note" lang="hi">नोट</span></button>
+    </div>
+    <form class="box form" id="entryForm" novalidate hidden>
+      <div class="form-head"><h3 id="formTitle"></h3><span class="hi" lang="hi" id="formHi"></span></div>
+      <div class="fields" id="formFields"></div>
+      <div class="fields">
+        <div class="field">
+          <label for="f-at">Time</label>
+          <input type="datetime-local" id="f-at" name="at">
+        </div>
+        <div class="field">
+          <label for="f-by">Your name</label>
+          <input type="text" id="f-by" name="by" autocomplete="given-name" placeholder="So others know who logged it">
+        </div>
+      </div>
+      <p class="err" id="formError" role="alert"></p>
+      <div class="actions">
+        <button type="submit" class="btn primary" id="saveBtn">Save entry</button>
+        <button type="button" class="btn" id="cancelBtn">Cancel</button>
+      </div>
+    </form>
+    <datalist id="medNames"></datalist>
+    <p class="live" id="live" role="status"></p>
+  </section>
+
+  <section aria-label="Log and summary">
+    <div class="tabs" role="tablist" aria-label="Views">
+      <button type="button" class="tab" role="tab" id="tabLog" aria-selected="true" aria-controls="panelLog">Log</button>
+      <button type="button" class="tab" role="tab" id="tabWeek" aria-selected="false" aria-controls="panelWeek">Last 7 days</button>
+    </div>
+
+    <div id="panelLog" role="tabpanel" aria-labelledby="tabLog">
+      <div class="chips" role="group" aria-label="Filter log" id="chips"></div>
+      <div class="box" id="logBox"></div>
+      <button type="button" class="btn more" id="moreBtn" hidden>Show earlier days</button>
+    </div>
+
+    <div id="panelWeek" role="tabpanel" aria-labelledby="tabWeek" hidden>
+      <div class="box-head">
+        <h2>Needs a look</h2>
+      </div>
+      <ul class="box flaglist" id="flagList"></ul>
+      <div class="box-head">
+        <h2>Day by day</h2>
+        <div>
+          <button type="button" class="btn" id="copyBtn">Copy summary for the doctor</button>
+          <span class="copymsg" id="copyMsg" role="status"></span>
+        </div>
+      </div>
+      <div class="box scroll"><table id="weekTable"></table></div>
+      <textarea class="copybox" id="copyBox" readonly hidden aria-label="Summary text to copy"></textarea>
+    </div>
+  </section>
+
+  <details class="box settings" id="settingsBox">
+    <summary>Settings</summary>
+    <form id="settingsForm" novalidate>
+      <div class="field">
+        <label for="s-patient">Patient name</label>
+        <input type="text" id="s-patient" autocomplete="off">
+      </div>
+      <div class="field">
+        <label for="s-turn">Turn the patient every</label>
+        <select id="s-turn">
+          <option value="1">1 hour</option>
+          <option value="2" selected>2 hours</option>
+          <option value="3">3 hours</option>
+          <option value="4">4 hours</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="s-language">Secondary language</label>
+        <select id="s-language">
+          <option value="kn">Kannada (ಕನ್ನಡ)</option>
+          <option value="hi">Hindi (हिन्दी)</option>
+          <option value="te">Telugu (తెలుగు)</option>
+        </select>
+      </div>
+      <p class="err" id="settingsError" role="alert"></p>
+      <div class="actions"><button type="submit" class="btn primary">Save settings</button></div>
+    </form>
+  </details>
+
+  <footer class="foot">
+    <p>Flags use general limits: SpO₂ below 94%, pulse outside 50 to 110, temperature 38.0 °C or higher. Ask the treating doctor for this patient's own limits.</p>
+    <p>This log records care that was given. It does not replace a monitor, a nurse or a doctor's advice. Call the doctor or emergency services if the patient looks worse.</p>
+  </footer>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var LIMITS = { spo2Warn: 94, spo2Crit: 90, pulseLow: 50, pulseHigh: 110, pulseCritLow: 40, pulseCritHigh: 130, tempWarn: 38, tempCrit: 39 };
+  var WINDOW_DAYS = 14;
+
+  var LANGUAGES = {
+    kn: {
+      rightTurn: 'ತಿರುಗಿಸುವುದು', rightFeed: 'ಆಹಾರ', rightMed: 'ಔಷಧಿ', rightVitals: 'ಜೀವಲಕ್ಷಣಗಳು',
+      turn: 'ತಿರುಗಿಸಲಾಗಿದೆ', vitals: 'ಜೀವಲಕ್ಷಣಗಳು', feed: 'ಆಹಾರ ನೀಡಲಾಗಿದೆ',
+      med: 'ಔಷಧಿ', care: 'ಆರೈಕೆ', note: 'ಟಿಪ್ಪಣಿ'
+    },
+    hi: {
+      rightTurn: 'करवट बदलना', rightFeed: 'आहार', rightMed: 'दवाई', rightVitals: 'जाँच',
+      turn: 'करवट बदली', vitals: 'जाँच', feed: 'आहार दिया',
+      med: 'दवाई दी', care: 'देखभाल', note: 'नोट'
+    },
+    te: {
+      rightTurn: 'పక్కకు తిప్పడం', rightFeed: 'ఆహారం', rightMed: 'మందులు', rightVitals: 'కీలక కొలతలు',
+      turn: 'పక్కకు తిప్పారు', vitals: 'కీలక కొలతలు', feed: 'ఆహారం ఇచ్చారు',
+      med: 'మందులు ఇచ్చారు', care: 'సంరక్షణ', note: 'గమనిక'
+    }
+  };
+
+  var TYPES = {
+    turn: { label: 'Turned', fields: [
+      { id: 'position', label: 'New position', kind: 'choice', options: ['Left side', 'Right side', 'Back'], req: true, full: true },
+      { id: 'skin', label: 'Skin at pressure points', kind: 'choice', options: ['Normal', 'Red patch', 'Sore or broken skin'], def: 'Normal', full: true }
+    ] },
+    vitals: { label: 'Vitals', fields: [
+      { id: 'pulse', label: 'Pulse', kind: 'number', unit: 'bpm', min: 20, max: 220, step: 1 },
+      { id: 'spo2', label: 'Oxygen (SpO₂)', kind: 'number', unit: '%', min: 50, max: 100, step: 1 },
+      { id: 'temp', label: 'Temperature', kind: 'number', unit: '°C', min: 30, max: 43, step: 0.1 },
+      { id: 'bp', label: 'Blood pressure', kind: 'text', unit: 'mmHg', ph: '120/80' }
+    ] },
+    feed: { label: 'Fed', fields: [
+      { id: 'method', label: 'How', kind: 'choice', options: ['Tube feed', 'By mouth', 'Water only'], req: true, full: true },
+      { id: 'ml', label: 'Amount', kind: 'number', unit: 'ml', min: 1, max: 1000, step: 1 },
+      { id: 'what', label: 'What was given', kind: 'text', ph: 'Formula, dal water' }
+    ] },
+    med: { label: 'Medicine', fields: [
+      { id: 'name', label: 'Medicine', kind: 'text', list: 'medNames', req: true },
+      { id: 'dose', label: 'Dose', kind: 'text', ph: '500 mg' }
+    ] },
+    care: { label: 'Care', fields: [
+      { id: 'routine', label: 'What was done', kind: 'choice', options: ['Suction', 'Catheter care', 'Diaper change', 'Sponge bath', 'Mouth care', 'Eye care', 'Limb exercise'], req: true, full: true },
+      { id: 'note', label: 'Details', kind: 'text', full: true }
+    ] },
+    note: { label: 'Note', fields: [
+      { id: 'text', label: 'What did you notice?', kind: 'area', req: true, full: true, ph: 'Eye opening, movement, cough, colour, anything unusual' }
+    ] }
+  };
+
+  var S = { entries: [], settings: {}, ready: false, store: null, mode: 'loading', canWrite: true, error: '', tab: 'log', filter: 'all', openType: null, showAll: false };
+
+  /* ---------- helpers ---------- */
+  function $(id) { return document.getElementById(id); }
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function isNum(v) { return typeof v === 'number' && isFinite(v); }
+  function pad(n) { return String(n).padStart(2, '0'); }
+  function fmtTime(ms) { return new Date(ms).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', hour12: true }).toLowerCase(); }
+  function fmtDay(ms) { return new Date(ms).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' }).replace(',', ''); }
+  function dayStart(ms) { var d = new Date(ms); return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(); }
+  function addDays(ms, n) { var d = new Date(ms); return new Date(d.getFullYear(), d.getMonth(), d.getDate() + n).getTime(); }
+  function dayLabel(ms) {
+    var t = dayStart(Date.now());
+    if (ms === t) return 'Today · ' + fmtDay(ms);
+    if (ms === addDays(t, -1)) return 'Yesterday · ' + fmtDay(ms);
+    return fmtDay(ms);
+  }
+  function toInput(ms) { var d = new Date(ms); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + 'T' + pad(d.getHours()) + ':' + pad(d.getMinutes()); }
+  function mins(ms) { return Math.round(ms / 60000); }
+  function dur(m) {
+    m = Math.max(0, Math.round(m));
+    if (m < 60) return m + ' min';
+    if (m >= 2880) return Math.floor(m / 1440) + ' days';
+    var h = Math.floor(m / 60), r = m % 60;
+    return h + ' h' + (r ? ' ' + r + ' min' : '');
+  }
+  function ago(ms) { var m = mins(Date.now() - ms); return m < 1 ? 'just now' : dur(m) + ' ago'; }
+  function turnMin() { return (Number(S.settings.turnHours) || 2) * 60; }
+  function first(type) { for (var i = 0; i < S.entries.length; i++) if (S.entries[i].type === type) return S.entries[i]; return null; }
+  function say(msg) {
+    var el = $('live'); el.textContent = msg;
+    clearTimeout(say.t); say.t = setTimeout(function () { el.textContent = ''; }, 6000);
+  }
+
+  /* ---------- flags ---------- */
+  function vitalFlags(d) {
+    var f = [];
+    if (isNum(d.spo2)) {
+      if (d.spo2 < LIMITS.spo2Crit) f.push({ t: 'SpO₂ low', l: 'crit' });
+      else if (d.spo2 < LIMITS.spo2Warn) f.push({ t: 'SpO₂ low', l: 'warn' });
+    }
+    if (isNum(d.pulse)) {
+      var lowP = d.pulse < LIMITS.pulseLow, highP = d.pulse > LIMITS.pulseHigh;
+      if (d.pulse < LIMITS.pulseCritLow || d.pulse > LIMITS.pulseCritHigh) f.push({ t: lowP ? 'Pulse low' : 'Pulse high', l: 'crit' });
+      else if (lowP || highP) f.push({ t: lowP ? 'Pulse low' : 'Pulse high', l: 'warn' });
+    }
+    if (isNum(d.temp)) {
+      if (d.temp >= LIMITS.tempCrit) f.push({ t: 'High fever', l: 'crit' });
+      else if (d.temp >= LIMITS.tempWarn) f.push({ t: 'Fever', l: 'warn' });
+    }
+    return f;
+  }
+  function skinFlag(d) {
+    if (d.skin === 'Red patch') return { t: 'Red patch on skin', l: 'warn' };
+    if (d.skin === 'Sore or broken skin') return { t: 'Skin sore or broken', l: 'crit' };
+    return null;
+  }
+  function entryFlags(e) {
+    if (e.type === 'vitals') return vitalFlags(e.d);
+    if (e.type === 'turn') { var s = skinFlag(e.d); return s ? [s] : []; }
+    return [];
+  }
+  function levelOf(flags) { return flags.some(function (f) { return f.l === 'crit'; }) ? 'crit' : flags.length ? 'warn' : ''; }
+
+  function vitalsHTML(d) {
+    var p = [];
+    if (isNum(d.pulse)) p.push('Pulse <b class="num">' + d.pulse + '</b>');
+    if (isNum(d.spo2)) p.push('SpO₂ <b class="num">' + d.spo2 + '%</b>');
+    if (isNum(d.temp)) p.push('<b class="num">' + d.temp.toFixed(1) + ' °C</b>');
+    if (d.bp) p.push('BP <b class="num">' + esc(d.bp) + '</b>');
+    return p.join(' · ');
+  }
+  function vitalsPlain(d) {
+    var p = [];
+    if (isNum(d.pulse)) p.push('pulse ' + d.pulse);
+    if (isNum(d.spo2)) p.push('SpO₂ ' + d.spo2 + '%');
+    if (isNum(d.temp)) p.push(d.temp.toFixed(1) + ' °C');
+    if (d.bp) p.push('BP ' + d.bp);
+    return p.join(', ');
+  }
+  function describe(e) {
+    var d = e.d || {};
+    switch (e.type) {
+      case 'turn': return esc(d.position || '');
+      case 'vitals': return vitalsHTML(d);
+      case 'feed': return esc((d.method || '') + (isNum(d.ml) ? ' · ' + d.ml + ' ml' : '') + (d.what ? ' · ' + d.what : ''));
+      case 'med': return esc((d.name || '') + (d.dose ? ' · ' + d.dose : ''));
+      case 'care': return esc((d.routine || '') + (d.note ? ' · ' + d.note : ''));
+      case 'note': return esc(d.text || '');
+    }
+    return '';
+  }
+
+  /* ---------- right now ---------- */
+  function renderStatus() {
+    var now = Date.now();
+    $('clock').textContent = fmtDay(now) + ' · ' + fmtTime(now);
+    var today = dayStart(now), tomorrow = addDays(today, 1);
+    var todays = S.entries.filter(function (e) { return e.at >= today && e.at < tomorrow; });
+
+    var t = first('turn');
+    if (!S.ready) {
+      ['vTurn', 'vFeed', 'vMed', 'vVitals'].forEach(function (id) { $(id).innerHTML = '<span class="none">Loading</span>'; });
+      ['sTurn', 'sFeed', 'sMed', 'sVitals'].forEach(function (id) { $(id).textContent = ''; });
+      return;
+    }
+    if (!t) {
+      $('vTurn').innerHTML = '<span class="none">No turn logged yet</span>';
+      $('sTurn').textContent = '';
+    } else {
+      var interval = turnMin(), due = t.at + interval * 60000, rem = mins(due - now), pill;
+      if (rem < 0) pill = '<span class="pill crit">Overdue by ' + dur(-rem) + '</span>';
+      else if (rem === 0) pill = '<span class="pill warn">Due now</span>';
+      else if (rem <= 15) pill = '<span class="pill warn">Due in ' + dur(rem) + '</span>';
+      else pill = '<span class="pill good">On time</span>';
+      var sf = skinFlag(t.d || {});
+      $('vTurn').innerHTML = '<div>' + esc((t.d || {}).position || '') + (sf ? ' <span class="pill ' + sf.l + '">' + sf.t + '</span>' : '') + '</div>' +
+        '<div class="due">' + pill + '<span>Next turn at <span class="mono">' + fmtTime(due) + '</span> (every ' + (interval / 60) + ' h)</span></div>';
+      $('sTurn').textContent = ago(t.at);
+    }
+
+    var f = first('feed');
+    if (!f) { $('vFeed').innerHTML = '<span class="none">No feed logged yet</span>'; $('sFeed').textContent = ''; }
+    else {
+      var fd = todays.filter(function (e) { return e.type === 'feed'; });
+      var ml = fd.reduce(function (a, e) { return a + (isNum((e.d || {}).ml) ? e.d.ml : 0); }, 0);
+      $('vFeed').innerHTML = '<div>' + describe(f) + '</div><div class="extra">Today: ' + fd.length + (fd.length === 1 ? ' feed' : ' feeds') + (ml ? ', <span class="mono">' + ml + '</span> ml' : '') + '</div>';
+      $('sFeed').textContent = ago(f.at);
+    }
+
+    var m = first('med');
+    if (!m) { $('vMed').innerHTML = '<span class="none">No medicine logged yet</span>'; $('sMed').textContent = ''; }
+    else {
+      var md = todays.filter(function (e) { return e.type === 'med'; }).length;
+      $('vMed').innerHTML = '<div>' + describe(m) + '</div><div class="extra">Today: ' + md + (md === 1 ? ' dose' : ' doses') + ' logged</div>';
+      $('sMed').textContent = ago(m.at);
+    }
+
+    var v = first('vitals');
+    if (!v) { $('vVitals').innerHTML = '<span class="none">No vitals logged yet</span>'; $('sVitals').textContent = ''; }
+    else {
+      var fl = vitalFlags(v.d || {});
+      $('vVitals').innerHTML = '<div>' + vitalsHTML(v.d || {}) + '</div>' +
+        (fl.length ? '<div class="due">' + fl.map(function (x) { return '<span class="pill ' + x.l + '">' + x.t + '</span>'; }).join('') + '</div>' : '');
+      $('sVitals').textContent = ago(v.at);
+    }
+  }
+
+  function renderHeader() {
+    var p = S.settings.patient ? 'Patient: <strong>' + esc(S.settings.patient) + '</strong>' : 'Patient name not set';
+    $('patientLine').innerHTML = p + ' · <button type="button" class="link" id="openSettings">Settings</button>';
+    var sp = $('s-patient'), st = $('s-turn'), sl = $('s-language');
+    if (document.activeElement !== sp) sp.value = S.settings.patient || '';
+    if (document.activeElement !== st) st.value = String(Number(S.settings.turnHours) || 2);
+    if (document.activeElement !== sl) sl.value = LANGUAGES[S.settings.language] ? S.settings.language : 'hi';
+  }
+
+  function renderLanguage() {
+    var language = LANGUAGES[S.settings.language] ? S.settings.language : 'hi';
+    document.querySelectorAll('[data-language-key]').forEach(function (el) {
+      el.textContent = LANGUAGES[language][el.dataset.languageKey];
+      el.lang = language;
+    });
+    if (S.openType) {
+      $('formHi').textContent = LANGUAGES[language][S.openType];
+      $('formHi').lang = language;
+    }
+  }
+
+  function renderNotices() {
+    var n = [];
+    if (S.error) n.push('<div class="notice crit">' + esc(S.error) + '</div>');
+    if (!S.canWrite) n.push('<div class="notice">You can view this log but not add to it. Ask the owner to share it with you as a Contributor.</div>');
+    if (S.mode === 'local') n.push('<div class="notice">This view cannot reach the shared log, so entries stay on this device only.</div>');
+    if (S.entries.some(function (e) { return e.example; })) n.push('<div class="notice"><span>Some entries are examples that show how the log looks.</span>' + (S.canWrite ? '<button type="button" class="link" data-clear-examples>Remove examples</button>' : '') + '</div>');
+    $('notices').innerHTML = n.join('');
+    $('addSection').hidden = !S.canWrite;
+  }
+
+  /* ---------- log ---------- */
+  function renderChips() {
+    var opts = [['all', 'All'], ['turn', 'Turns'], ['vitals', 'Vitals'], ['feed', 'Feeds'], ['med', 'Medicine'], ['care', 'Care'], ['note', 'Notes']];
+    $('chips').innerHTML = opts.map(function (o) {
+      return '<button type="button" class="chip" data-filter="' + o[0] + '" aria-pressed="' + (S.filter === o[0]) + '">' + o[1] + '</button>';
+    }).join('');
+  }
+  function renderLog() {
+    var box = $('logBox'), more = $('moreBtn');
+    more.hidden = true;
+    if (!S.ready) { box.innerHTML = '<p class="empty">Loading entries</p>'; return; }
+    var list = S.entries.filter(function (e) { return S.filter === 'all' || e.type === S.filter; });
+    if (!list.length) {
+      box.innerHTML = '<p class="empty">' + (S.entries.length ? 'No entries match this filter.' : 'No entries yet. Use the buttons above to add the first one: turning, vitals, feeding, medicine, care or a note.') + '</p>';
+      return;
+    }
+    var groups = [], idx = {};
+    list.forEach(function (e) {
+      var k = dayStart(e.at);
+      if (!(k in idx)) { idx[k] = groups.length; groups.push({ day: k, items: [] }); }
+      groups[idx[k]].items.push(e);
+    });
+    var shown = S.showAll ? groups : groups.slice(0, 3);
+    box.innerHTML = shown.map(function (g) {
+      return '<section class="dayblock"><h3 class="day">' + dayLabel(g.day) + '</h3><ol class="entries">' + g.items.map(entryHTML).join('') + '</ol></section>';
+    }).join('');
+    if (groups.length > shown.length) { more.hidden = false; more.textContent = 'Show earlier days (' + (groups.length - shown.length) + ' more)'; }
+  }
+  function entryHTML(e) {
+    var label = TYPES[e.type].label, fl = entryFlags(e);
+    var flags = fl.length ? '<div class="flags">' + fl.map(function (x) { return '<span class="pill ' + x.l + '">' + x.t + '</span>'; }).join('') + '</div>' : '';
+    return '<li class="entry"><time class="et" datetime="' + new Date(e.at).toISOString() + '">' + fmtTime(e.at) + '</time>' +
+      '<div class="eb"><div class="el"><strong>' + label + '</strong> <span>' + describe(e) + '</span></div>' + flags +
+      '<div class="em">' + esc(e.by || 'Unknown') + (e.example ? ' · <span class="tag">Example</span>' : '') + '</div></div>' +
+      (S.canWrite ? '<button type="button" class="link" data-remove="' + esc(e.id) + '" aria-label="Remove ' + label + ' entry at ' + fmtTime(e.at) + '">Remove</button>' : '<span></span>') + '</li>';
+  }
+
+  /* ---------- weekly summary ---------- */
+  function weekStats() {
+    var today = dayStart(Date.now()), interval = turnMin();
+    var turns = S.entries.filter(function (e) { return e.type === 'turn'; }).sort(function (a, b) { return a.at - b.at; });
+    var gaps = [];
+    for (var i = 1; i < turns.length; i++) gaps.push({ from: turns[i - 1].at, to: turns[i].at, gap: mins(turns[i].at - turns[i - 1].at) });
+    var weekStart = addDays(today, -6), flags = [], days = [];
+    for (var k = 0; k < 7; k++) {
+      var start = addDays(today, -k), end = addDays(today, -k + 1);
+      var r = { start: start, n: 0, turns: 0, feeds: 0, ml: 0, meds: 0, pulse: [], spo2: [], temp: [], gap: 0 };
+      S.entries.forEach(function (e) {
+        if (e.at < start || e.at >= end) return;
+        var d = e.d || {};
+        r.n++;
+        if (e.type === 'turn') r.turns++;
+        if (e.type === 'feed') { r.feeds++; if (isNum(d.ml)) r.ml += d.ml; }
+        if (e.type === 'med') r.meds++;
+        if (e.type === 'vitals') {
+          if (isNum(d.pulse)) r.pulse.push(d.pulse);
+          if (isNum(d.spo2)) r.spo2.push(d.spo2);
+          if (isNum(d.temp)) r.temp.push(d.temp);
+        }
+      });
+      gaps.forEach(function (g) { if (g.to >= start && g.to < end && g.gap > r.gap) r.gap = g.gap; });
+      days.push(r);
+    }
+    S.entries.forEach(function (e) {
+      if (e.at < weekStart) return;
+      var fl = entryFlags(e);
+      if (!fl.length) return;
+      var text = e.type === 'vitals'
+        ? fl.map(function (x) { return x.t; }).join(', ') + ' (' + vitalsPlain(e.d) + ')'
+        : fl[0].t + ' after turning to ' + String((e.d || {}).position || '').toLowerCase();
+      flags.push({ at: e.at, text: text, level: levelOf(fl) });
+    });
+    gaps.forEach(function (g) {
+      if (g.to >= weekStart && g.gap > interval + 30) flags.push({ at: g.to, text: 'Turns were ' + dur(g.gap) + ' apart (planned every ' + interval / 60 + ' h)', level: 'warn' });
+    });
+    flags.sort(function (a, b) { return b.at - a.at; });
+    return { days: days, flags: flags, interval: interval };
+  }
+  function rangeText(a) { if (!a.length) return '—'; var lo = Math.min.apply(null, a), hi = Math.max.apply(null, a); return lo === hi ? String(lo) : lo + '–' + hi; }
+  function mark(level, text) { return level ? '<span class="mark ' + level + '">' + text + '</span>' : text; }
+
+  function renderWeek() {
+    var w = weekStats();
+    $('flagList').innerHTML = w.flags.length
+      ? w.flags.slice(0, 8).map(function (f) {
+          return '<li><span class="when">' + fmtDay(f.at) + ' ' + fmtTime(f.at) + '</span><span><span class="pill ' + f.level + '">' + (f.level === 'crit' ? 'Urgent' : 'Check') + '</span> ' + esc(f.text) + '</span></li>';
+        }).join('') + (w.flags.length > 8 ? '<li><span></span><span class="none">and ' + (w.flags.length - 8) + ' more this week</span></li>' : '')
+      : '<li><span class="when"></span><span class="none">Nothing flagged in the last 7 days.</span></li>';
+
+    var head = '<thead><tr><th>Day</th><th>Turns</th><th>Longest gap</th><th>Feeds</th><th>Medicines</th><th>Pulse</th><th>SpO₂ low</th><th>Temp high</th></tr></thead>';
+    var rows = w.days.map(function (r) {
+      if (!r.n) return '<tr class="quiet"><td>' + dayLabel(r.start).replace(' · ', ' ') + '</td><td colspan="7">No entries</td></tr>';
+      var pLo = r.pulse.length ? Math.min.apply(null, r.pulse) : null, pHi = r.pulse.length ? Math.max.apply(null, r.pulse) : null;
+      var pl = pLo === null ? '' : levelOf(vitalFlags({ pulse: pLo }).concat(vitalFlags({ pulse: pHi })));
+      var sMin = r.spo2.length ? Math.min.apply(null, r.spo2) : null;
+      var sl = sMin === null ? '' : levelOf(vitalFlags({ spo2: sMin }));
+      var tMax = r.temp.length ? Math.max.apply(null, r.temp) : null;
+      var tl = tMax === null ? '' : levelOf(vitalFlags({ temp: tMax }));
+      var gl = r.gap > w.interval + 30 ? 'warn' : '';
+      return '<tr><td>' + dayLabel(r.start).replace(' · ', ' ') + '</td>' +
+        '<td class="n">' + r.turns + '</td>' +
+        '<td class="n">' + (r.gap ? mark(gl, dur(r.gap)) : '—') + '</td>' +
+        '<td class="n">' + r.feeds + (r.ml ? ' (' + r.ml + ' ml)' : '') + '</td>' +
+        '<td class="n">' + r.meds + '</td>' +
+        '<td class="n">' + (pLo === null ? '—' : mark(pl, rangeText(r.pulse))) + '</td>' +
+        '<td class="n">' + (sMin === null ? '—' : mark(sl, sMin + '%')) + '</td>' +
+        '<td class="n">' + (tMax === null ? '—' : mark(tl, tMax.toFixed(1) + ' °C')) + '</td></tr>';
+    });
+    $('weekTable').innerHTML = head + '<tbody>' + rows.join('') + '</tbody>';
+  }
+
+  function summaryText() {
+    var w = weekStats(), L = [];
+    var name = S.settings.patient || 'Patient';
+    var from = w.days[6].start, to = w.days[0].start;
+    var sum = function (k) { return w.days.reduce(function (a, r) { return a + r[k]; }, 0); };
+    var all = function (k) { return w.days.reduce(function (a, r) { return a.concat(r[k]); }, []); };
+    var gap = Math.max.apply(null, [0].concat(w.days.map(function (r) { return r.gap; })));
+    L.push('Care summary: ' + name);
+    L.push(fmtDay(from) + ' to ' + fmtDay(to) + ' ' + new Date(to).getFullYear());
+    L.push('');
+    L.push('Turns: ' + sum('turns') + (gap ? ' (longest gap ' + dur(gap) + ', planned every ' + w.interval / 60 + ' h)' : ''));
+    L.push('Feeds: ' + sum('feeds') + (sum('ml') ? ', ' + sum('ml') + ' ml in total' : ''));
+    L.push('Medicines given: ' + sum('meds'));
+    var p = all('pulse'), o = all('spo2'), t = all('temp');
+    L.push('Pulse: ' + (p.length ? rangeText(p) + ' bpm' : 'not recorded'));
+    L.push('SpO₂ lowest: ' + (o.length ? Math.min.apply(null, o) + '%' : 'not recorded'));
+    L.push('Temperature highest: ' + (t.length ? Math.max.apply(null, t).toFixed(1) + ' °C' : 'not recorded'));
+    L.push('');
+    if (w.flags.length) {
+      L.push('Needs a look:');
+      w.flags.slice(0, 10).forEach(function (f) { L.push('- ' + fmtDay(f.at) + ' ' + fmtTime(f.at) + ': ' + f.text); });
+    } else L.push('Nothing flagged this week.');
+    return L.join('\n');
+  }
+
+  /* ---------- entry form ---------- */
+  function fieldHTML(f) {
+    var opt = f.req ? '' : ' <span class="opt">optional</span>';
+    if (f.kind === 'choice') {
+      return '<fieldset class="field full"><legend>' + f.label + opt + '</legend><div class="choices">' + f.options.map(function (o, i) {
+        return '<label class="choice"><input type="radio" name="' + f.id + '" id="f-' + f.id + '-' + i + '" value="' + esc(o) + '"' + (f.def === o ? ' checked' : '') + '><span>' + esc(o) + '</span></label>';
+      }).join('') + '</div></fieldset>';
+    }
+    var cls = 'field' + (f.full ? ' full' : '');
+    if (f.kind === 'number') {
+      return '<div class="' + cls + '"><label for="f-' + f.id + '">' + f.label + opt + '</label><div class="with-unit"><input id="f-' + f.id + '" name="' + f.id + '" type="number" inputmode="decimal" min="' + f.min + '" max="' + f.max + '" step="' + f.step + '"><span class="unit">' + f.unit + '</span></div></div>';
+    }
+    if (f.kind === 'area') {
+      return '<div class="' + cls + '"><label for="f-' + f.id + '">' + f.label + opt + '</label><textarea id="f-' + f.id + '" name="' + f.id + '" placeholder="' + esc(f.ph || '') + '"></textarea></div>';
+    }
+    var input = '<input id="f-' + f.id + '" name="' + f.id + '" type="text" autocomplete="off"' + (f.ph ? ' placeholder="' + esc(f.ph) + '"' : '') + (f.list ? ' list="' + f.list + '"' : '') + '>';
+    return '<div class="' + cls + '"><label for="f-' + f.id + '">' + f.label + opt + '</label>' + (f.unit ? '<div class="with-unit">' + input + '<span class="unit">' + f.unit + '</span></div>' : input) + '</div>';
+  }
+  function savedName() { try { return localStorage.getItem('carelog.by') || ''; } catch (e) { return ''; } }
+  function openForm(type) {
+    S.openType = type;
+    var T = TYPES[type];
+    $('formTitle').textContent = T.label;
+    var language = LANGUAGES[S.settings.language] ? S.settings.language : 'hi';
+    $('formHi').textContent = LANGUAGES[language][type];
+    $('formHi').lang = language;
+    $('formFields').innerHTML = T.fields.map(fieldHTML).join('');
+    var names = {};
+    S.entries.forEach(function (e) { if (e.type === 'med' && e.d && e.d.name) names[e.d.name] = 1; });
+    $('medNames').innerHTML = Object.keys(names).map(function (n) { return '<option value="' + esc(n) + '"></option>'; }).join('');
+    $('f-at').value = toInput(Date.now());
+    $('f-by').value = savedName();
+    $('formError').textContent = '';
+    $('entryForm').hidden = false;
+    document.querySelectorAll('.type-btn').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.type === type)); });
+    var firstInput = $('entryForm').querySelector('input:not([type="radio"]), textarea, input[type="radio"]');
+    if (firstInput) firstInput.focus({ preventScroll: true });
+    $('entryForm').scrollIntoView({ block: 'nearest' });
+  }
+  function closeForm() {
+    S.openType = null;
+    $('entryForm').hidden = true;
+    document.querySelectorAll('.type-btn').forEach(function (b) { b.setAttribute('aria-pressed', 'false'); });
+  }
+  function num(fd, k) {
+    var v = String(fd.get(k) || '').trim();
+    if (v === '') return null;
+    var n = Number(v);
+    return isFinite(n) ? n : NaN;
+  }
+  function str(fd, k) { return String(fd.get(k) || '').trim(); }
+  function build(type, fd) {
+    var d = {}, n;
+    if (type === 'turn') {
+      if (!fd.get('position')) return { error: 'Choose the new position.' };
+      d.position = fd.get('position'); d.skin = fd.get('skin') || 'Normal';
+    } else if (type === 'vitals') {
+      var spec = [['pulse', 'Pulse', 20, 220], ['spo2', 'SpO₂', 50, 100], ['temp', 'Temperature', 30, 43]];
+      for (var i = 0; i < spec.length; i++) {
+        n = num(fd, spec[i][0]);
+        if (n === null) continue;
+        if (isNaN(n) || n < spec[i][2] || n > spec[i][3]) return { error: spec[i][1] + ' should be between ' + spec[i][2] + ' and ' + spec[i][3] + '.' };
+        d[spec[i][0]] = n;
+      }
+      var bp = str(fd, 'bp');
+      if (bp) { if (!/^\d{2,3}\s*\/\s*\d{2,3}$/.test(bp)) return { error: 'Write blood pressure like 120/80.' }; d.bp = bp.replace(/\s/g, ''); }
+      if (!Object.keys(d).length) return { error: 'Enter at least one reading.' };
+    } else if (type === 'feed') {
+      if (!fd.get('method')) return { error: 'Choose how the patient was fed.' };
+      d.method = fd.get('method');
+      n = num(fd, 'ml');
+      if (n !== null) { if (isNaN(n) || n < 1 || n > 1000) return { error: 'Amount should be between 1 and 1000 ml.' }; d.ml = n; }
+      if (str(fd, 'what')) d.what = str(fd, 'what');
+    } else if (type === 'med') {
+      if (!str(fd, 'name')) return { error: 'Enter the medicine name.' };
+      d.name = str(fd, 'name');
+      if (str(fd, 'dose')) d.dose = str(fd, 'dose');
+    } else if (type === 'care') {
+      if (!fd.get('routine')) return { error: 'Choose what was done.' };
+      d.routine = fd.get('routine');
+      if (str(fd, 'note')) d.note = str(fd, 'note');
+    } else if (type === 'note') {
+      if (!str(fd, 'text')) return { error: 'Write what you noticed.' };
+      d.text = str(fd, 'text');
+    }
+    return { d: d };
+  }
+  function errText(err, what) {
+    var c = err && err.code;
+    if (c === 'invalid_argument') return 'This account can view the log but not change it. Ask the owner for Contributor access.';
+    if (c === 'quota_exceeded') return 'The log is full. Remove old entries and try again.';
+    return 'Could not ' + what + '. Check the connection and try again.';
+  }
+  function onSubmit(ev) {
+    ev.preventDefault();
+    var type = S.openType, err = $('formError');
+    if (!type || !S.store) return;
+    var fd = new FormData($('entryForm'));
+    var by = str(fd, 'by');
+    if (!by) { err.textContent = 'Add your name so others know who logged this.'; $('f-by').focus(); return; }
+    var at = new Date(String(fd.get('at'))).getTime();
+    if (!isFinite(at)) { err.textContent = 'Set the time of this entry.'; return; }
+    if (at > Date.now() + 5 * 60000) { err.textContent = 'That time is in the future. Set the time it happened.'; return; }
+    if (at < Date.now() - WINDOW_DAYS * 864e5) { err.textContent = 'The log only shows the last ' + WINDOW_DAYS + ' days. Pick a more recent time.'; return; }
+    var res = build(type, fd);
+    if (res.error) { err.textContent = res.error; return; }
+    err.textContent = '';
+    try { localStorage.setItem('carelog.by', by); } catch (e) {}
+    var btn = $('saveBtn'); btn.disabled = true;
+    S.store.add({ type: type, at: at, by: by, d: res.d, created: Date.now() }).then(function () {
+      closeForm();
+      say('Saved: ' + TYPES[type].label + ' at ' + fmtTime(at));
+    }).catch(function (e) {
+      err.textContent = errText(e, 'save the entry');
+    }).then(function () { btn.disabled = false; });
+  }
+
+  /* ---------- storage ---------- */
+  function cleanEntries(list) {
+    return list.filter(function (e) { return e && TYPES[e.type] && isNum(e.at) && e.d && typeof e.d === 'object'; })
+      .sort(function (a, b) { return b.at - a.at; });
+  }
+  function dbStore(db) {
+    return {
+      onEntries: function (cb, onErr) {
+        var cutoff = Date.now() - WINDOW_DAYS * 864e5;
+        return db.collection('entries').where('at', '>=', cutoff).orderBy('at', 'desc').limit(1000).onSnapshot(function (snap) {
+          cb(snap.docs.map(function (d) { var o = d.data() || {}; o.id = d.id; return o; }));
+        }, onErr);
+      },
+      onSettings: function (cb, onErr) {
+        return db.doc('settings/main').onSnapshot(function (snap) { cb(snap.exists ? snap.data() : {}); }, onErr);
+      },
+      add: function (e) { return db.collection('entries').add(e); },
+      remove: function (id) { return db.doc('entries/' + id).delete(); },
+      saveSettings: function (p) {
+        var next = {}; Object.keys(S.settings).forEach(function (k) { next[k] = S.settings[k]; });
+        Object.keys(p).forEach(function (k) { next[k] = p[k]; });
+        return db.doc('settings/main').set(next);
+      }
+    };
+  }
+  function localStore() {
+    var entries = [], settings = {}, ecb = null, scb = null;
+    try { entries = JSON.parse(localStorage.getItem('carelog.entries') || '[]'); settings = JSON.parse(localStorage.getItem('carelog.settings') || '{}'); } catch (e) {}
+    function persist() { try { localStorage.setItem('carelog.entries', JSON.stringify(entries)); localStorage.setItem('carelog.settings', JSON.stringify(settings)); } catch (e) {} }
+    return {
+      onEntries: function (cb) { ecb = cb; cb(entries.slice()); return function () {}; },
+      onSettings: function (cb) { scb = cb; cb(Object.assign({}, settings)); return function () {}; },
+      add: function (e) { var o = Object.assign({ id: 'l' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6) }, e); entries.push(o); persist(); ecb && ecb(entries.slice()); return Promise.resolve(); },
+      remove: function (id) { entries = entries.filter(function (x) { return x.id !== id; }); persist(); ecb && ecb(entries.slice()); return Promise.resolve(); },
+      saveSettings: function (p) { settings = Object.assign({}, settings, p); persist(); scb && scb(Object.assign({}, settings)); return Promise.resolve(); }
+    };
+  }
+
+  /* ---------- render + events ---------- */
+  function renderAll() { renderHeader(); renderLanguage(); renderNotices(); renderStatus(); renderChips(); renderLog(); renderWeek(); }
+
+  function setTab(tab) {
+    S.tab = tab;
+    $('tabLog').setAttribute('aria-selected', String(tab === 'log'));
+    $('tabWeek').setAttribute('aria-selected', String(tab === 'week'));
+    $('panelLog').hidden = tab !== 'log';
+    $('panelWeek').hidden = tab !== 'week';
+  }
+
+  var clearArmed = false;
+  document.addEventListener('click', function (ev) {
+    var t = ev.target;
+    if (!(t instanceof Element)) return;
+    var el;
+    if ((el = t.closest('[data-type]'))) { S.openType === el.dataset.type ? closeForm() : openForm(el.dataset.type); return; }
+    if ((el = t.closest('[data-filter]'))) { S.filter = el.dataset.filter; S.showAll = false; renderChips(); renderLog(); return; }
+    if ((el = t.closest('[data-remove]'))) {
+      if (!el.dataset.armed) {
+        el.dataset.armed = '1'; el.textContent = 'Confirm remove'; el.classList.add('armed');
+        setTimeout(function () { if (el.isConnected) { delete el.dataset.armed; el.textContent = 'Remove'; el.classList.remove('armed'); } }, 4000);
+        return;
+      }
+      el.disabled = true;
+      S.store.remove(el.dataset.remove).catch(function (e) { el.disabled = false; say(errText(e, 'remove the entry')); });
+      return;
+    }
+    if ((el = t.closest('[data-clear-examples]'))) {
+      if (!clearArmed) {
+        clearArmed = true; el.textContent = 'Confirm: remove all examples'; el.classList.add('armed');
+        setTimeout(function () { clearArmed = false; if (el.isConnected) { el.textContent = 'Remove examples'; el.classList.remove('armed'); } }, 4000);
+        return;
+      }
+      clearArmed = false; el.disabled = true;
+      var ids = S.entries.filter(function (e) { return e.example; }).map(function (e) { return e.id; });
+      ids.reduce(function (p, id) { return p.then(function () { return S.store.remove(id); }); }, Promise.resolve())
+        .then(function () { say('Examples removed.'); })
+        .catch(function (e) { say(errText(e, 'remove the examples')); });
+      return;
+    }
+    if (t.closest('#openSettings')) { var box = $('settingsBox'); box.open = true; box.scrollIntoView({ block: 'nearest' }); $('s-patient').focus(); return; }
+  });
+
+  $('entryForm').addEventListener('submit', onSubmit);
+  $('cancelBtn').addEventListener('click', closeForm);
+  $('tabLog').addEventListener('click', function () { setTab('log'); });
+  $('tabWeek').addEventListener('click', function () { setTab('week'); renderWeek(); });
+  $('moreBtn').addEventListener('click', function () { S.showAll = true; renderLog(); });
+
+  $('settingsForm').addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    var err = $('settingsError');
+    if (!S.store || !S.canWrite) { err.textContent = 'This view cannot change settings.'; return; }
+    var patient = $('s-patient').value.trim(), hours = Number($('s-turn').value) || 2;
+    var language = LANGUAGES[$('s-language').value] ? $('s-language').value : 'hi';
+    if (patient === (S.settings.patient || '') && hours === (Number(S.settings.turnHours) || 2) && language === (LANGUAGES[S.settings.language] ? S.settings.language : 'hi')) { err.textContent = ''; say('Settings are already up to date.'); return; }
+    err.textContent = '';
+    S.store.saveSettings({ patient: patient, turnHours: hours, language: language }).then(function () { $('settingsBox').open = false; say('Settings saved.'); })
+      .catch(function (e) { err.textContent = errText(e, 'save settings'); });
+  });
+
+  $('copyBtn').addEventListener('click', function () {
+    var text = summaryText(), msg = $('copyMsg'), box = $('copyBox');
+    function fallback() { box.value = text; box.hidden = false; box.focus(); box.select(); msg.textContent = 'Select and copy the text below.'; }
+    try {
+      navigator.clipboard.writeText(text).then(function () { box.hidden = true; msg.textContent = 'Copied.'; setTimeout(function () { msg.textContent = ''; }, 4000); }, fallback);
+    } catch (e) { fallback(); }
+  });
+
+  /* ---------- start ---------- */
+  renderAll();
+  setInterval(renderStatus, 30000);
+
+  (function boot() {
+    var api = window.claude && typeof window.claude.use === 'function' ? window.claude : null;
+    var getDb = api ? api.use('db').catch(function () { return null; }) : Promise.resolve(null);
+    getDb.then(function (db) {
+      var getUser = api ? api.use('user').catch(function () { return null; }) : Promise.resolve(null);
+      return getUser.then(function (user) {
+        if (db && user && typeof user.can === 'function') {
+          return Promise.resolve(user.can('data.write')).then(function (c) { if (c === false) S.canWrite = false; }, function () {}).then(function () { return db; });
+        }
+        return db;
+      });
+    }).then(function (db) {
+      S.store = db ? dbStore(db) : localStore();
+      S.mode = db ? 'shared' : 'local';
+      var fail = function () { S.error = 'Live updates stopped. Reload the page to continue.'; renderNotices(); };
+      S.store.onSettings(function (s) { S.settings = s || {}; renderHeader(); renderLanguage(); renderStatus(); renderWeek(); }, fail);
+      S.store.onEntries(function (list) {
+        S.entries = cleanEntries(list); S.ready = true;
+        renderNotices(); renderStatus(); renderLog(); renderWeek();
+      }, fail);
+      renderNotices();
+    });
+  })();
+})();
+</script>
+
+</body></html>
