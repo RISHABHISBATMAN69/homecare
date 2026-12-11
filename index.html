@@ -589,6 +589,21 @@ thead th { background: var(--accent); color: var(--accent-ink); }
   </footer>
 </div>
 
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-analytics-compat.js"></script>
+<script>
+window.homeCareFirebaseConfig = {
+  apiKey: "AIzaSyAgYUUZJXE_5XszqiOEKJzxudeOklwlB84",
+  authDomain: "nightowls25-26.firebaseapp.com",
+  projectId: "nightowls25-26",
+  storageBucket: "nightowls25-26.firebasestorage.app",
+  messagingSenderId: "495721564428",
+  appId: "1:495721564428:web:3a93ce230221f0aa696129",
+  measurementId: "G-X2E5CGX85T"
+};
+</script>
 <script>
 (function () {
   'use strict';
@@ -1188,8 +1203,26 @@ thead th { background: var(--accent); color: var(--accent-ink); }
   setInterval(renderStatus, 30000);
 
   (function boot() {
+    function firebaseDb() {
+      if (!window.firebase || !window.firebase.initializeApp || !window.firebase.firestore) return Promise.resolve(null);
+      try {
+        var app = firebase.apps.length ? firebase.app() : firebase.initializeApp(window.homeCareFirebaseConfig);
+        if (firebase.analytics && window.homeCareFirebaseConfig.measurementId) {
+          try { firebase.analytics(app); } catch (e) {}
+        }
+        var db = firebase.firestore(app);
+        if (!firebase.auth) return Promise.resolve(null);
+        var auth = firebase.auth(app);
+        return auth.signInAnonymously().then(function () { return db; }).catch(function () { return null; });
+      } catch (e) {
+        return Promise.resolve(null);
+      }
+    }
+
     var api = window.claude && typeof window.claude.use === 'function' ? window.claude : null;
-    var getDb = api ? api.use('db').catch(function () { return null; }) : Promise.resolve(null);
+    var getDb = firebaseDb().then(function (db) {
+      return db || (api ? api.use('db').catch(function () { return null; }) : Promise.resolve(null));
+    });
     getDb.then(function (db) {
       var getUser = api ? api.use('user').catch(function () { return null; }) : Promise.resolve(null);
       return getUser.then(function (user) {
