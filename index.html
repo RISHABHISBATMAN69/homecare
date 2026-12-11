@@ -590,7 +590,6 @@ thead th { background: var(--accent); color: var(--accent-ink); }
 </div>
 
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-analytics-compat.js"></script>
 <script>
@@ -1210,10 +1209,7 @@ window.homeCareFirebaseConfig = {
         if (firebase.analytics && window.homeCareFirebaseConfig.measurementId) {
           try { firebase.analytics(app); } catch (e) {}
         }
-        var db = firebase.firestore(app);
-        if (!firebase.auth) return Promise.resolve(null);
-        var auth = firebase.auth(app);
-        return auth.signInAnonymously().then(function () { return db; }).catch(function () { return null; });
+        return Promise.resolve(firebase.firestore(app));
       } catch (e) {
         return Promise.resolve(null);
       }
@@ -1224,14 +1220,6 @@ window.homeCareFirebaseConfig = {
       return db || (api ? api.use('db').catch(function () { return null; }) : Promise.resolve(null));
     });
     getDb.then(function (db) {
-      var getUser = api ? api.use('user').catch(function () { return null; }) : Promise.resolve(null);
-      return getUser.then(function (user) {
-        if (db && user && typeof user.can === 'function') {
-          return Promise.resolve(user.can('data.write')).then(function (c) { if (c === false) S.canWrite = false; }, function () {}).then(function () { return db; });
-        }
-        return db;
-      });
-    }).then(function (db) {
       S.store = db ? dbStore(db) : localStore();
       S.mode = db ? 'shared' : 'local';
       var fail = function () { S.error = 'Live updates stopped. Reload the page to continue.'; renderNotices(); };
